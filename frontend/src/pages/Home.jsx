@@ -41,11 +41,11 @@ export default function Home() {
       {/* Discover categories */}
       <SectionHead title="Descubre música" to="/explore" />
       <div style={s.catGrid}>
-        <CatCard to="/explore" label="Top 50 del País" chip="Nacional"
+        <CatCard to="/explore?list=top" label="Top 50 del País" chip="Nacional"
           img="/city/libertad.jpg" pos="center 32%" alt="Torre de la Libertad, Bata" delay={0} />
-        <CatCard to="/explore" label="Nuevos Lanzamientos" chip="Nuevo"
+        <CatCard to="/explore?list=nuevos" label="Nuevos Lanzamientos" chip="Nuevo"
           img="/city/malabo.jpg" pos="center" alt="Malabo II, capital de Guinea Ecuatorial" delay={60} />
-        <CatCard to="/explore" label="Tendencias" chip="En tendencia"
+        <CatCard to="/explore?list=tendencias" label="Tendencias" chip="En tendencia"
           img="/city/gepetrol.jpg" pos="center 38%" alt="Torre GEPetrol, Malabo" delay={120} />
         <CatCard to={user ? '/playlists' : '/login'} label="Para ti" chip="Para ti"
           img="/city/bata.jpg" pos="center" alt="Ciudad de Bata junto al mar" delay={180} />
@@ -63,7 +63,7 @@ export default function Home() {
         <>
           {tab !== 'following' && top.length > 0 && (
             <section style={{ marginTop:26 }}>
-              <SectionHead title="🔥 Top 10 más escuchadas" to="/explore" />
+              <SectionHead title="🔥 Top 10 más escuchadas" to="/explore?list=top" />
               <div style={s.topList}>
                 {top.map((t, i) => <TopRow key={t.id} track={t} rank={i + 1} queue={top} />)}
               </div>
@@ -183,7 +183,7 @@ function TrackSlide({ track, rank, kind, queue }) {
               {playing ? <IcoPause /> : <IcoPlay />}
               <span>{playing ? 'Reproduciendo' : isVideo ? 'Ver ahora' : 'Reproducir'}</span>
             </button>
-            <Link to="/explore" className="eg-press" style={s.featGhost}>Explorar</Link>
+            <Link to={kind === 'new' ? '/explore?list=nuevos' : '/explore?list=top'} className="eg-press" style={s.featGhost}>Explorar</Link>
           </div>
         </div>
         {!isMobile && (

@@ -1,27 +1,99 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { getFeed, getArtists, getGenres } from '../api'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getFeed, getArtists, getGenres, getTopTracks } from '../api'
 import { useIsMobile } from '../hooks'
+import { useMedia } from '../context/MediaContext'
 import { Avatar } from '../components/Navbar'
 import { PLAN_BADGE } from '../plans'
 import TrackCard from '../components/TrackCard'
 
+// Listas destacadas a las que llevan las tarjetas del inicio (?list=…).
+// Cada una muestra justo lo que anuncia su tarjeta.
+const LISTS = {
+  top: {
+    title: 'Top 50 del país',
+    chip: 'Nacional',
+    sub: 'Las 50 canciones más escuchadas de Guinea Ecuatorial.',
+    load: () => getTopTracks(50),
+  },
+  nuevos: {
+    title: 'Nuevos lanzamientos',
+    chip: 'Nuevo',
+    sub: 'Los últimos estrenos, de lo más reciente a lo más antiguo.',
+    load: () => getFeed(0, 100, 'recent'),
+  },
+  tendencias: {
+    title: 'Tendencias',
+    chip: 'En tendencia',
+    sub: 'Lo que más suena ahora mismo entre los estrenos.',
+    // Estrenos recientes ordenados por reproducciones: lo nuevo que está pegando.
+    load: () => getFeed(0, 100, 'recent').then(ts =>
+      [...ts].sort((a, b) => (b.play_count || 0) - (a.play_count || 0))),
+  },
+}
+
 export default function Explore() {
   const isMobile = useIsMobile()
+  const [params] = useSearchParams()
   const [tab, setTab] = useState('tracks')
+
+  const listKey = params.get('list')
+  const list = listKey && LISTS[listKey]
 
   return (
     <div style={{padding: isMobile ? '16px 14px' : '24px 28px'}}>
-      <h1 style={{fontSize:22,fontWeight:700,marginBottom:16}}>Explorar</h1>
-      <div style={s.tabs}>
-        <TabBtn label="Canciones" val="tracks"  current={tab} set={setTab} />
-        <TabBtn label="Artistas"  val="artists" current={tab} set={setTab} />
-        <TabBtn label="Géneros"   val="genres"  current={tab} set={setTab} />
+      {list ? (
+        <CuratedList config={list} />
+      ) : (
+        <>
+          <h1 style={{fontSize:22,fontWeight:700,marginBottom:16}}>Explorar</h1>
+          <div style={s.tabs}>
+            <TabBtn label="Canciones" val="tracks"  current={tab} set={setTab} />
+            <TabBtn label="Artistas"  val="artists" current={tab} set={setTab} />
+            <TabBtn label="Géneros"   val="genres"  current={tab} set={setTab} />
+          </div>
+
+          {tab === 'tracks'  && <TracksTab />}
+          {tab === 'artists' && <ArtistsTab />}
+          {tab === 'genres'  && <GenresTab />}
+        </>
+      )}
+    </div>
+  )
+}
+
+// Una lista destacada con título, un botón de "Reproducir todo" y la rejilla de canciones.
+function CuratedList({ config }) {
+  const { play } = useMedia()
+  const [tracks, setTracks] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    setTracks(null)
+    config.load().then(t => { if (alive) setTracks(t) }).catch(() => { if (alive) setTracks([]) })
+    return () => { alive = false }
+  }, [config])
+
+  return (
+    <div>
+      <Link to="/explore" className="eg-press eg-link" style={s.backLink}>‹ Explorar todo</Link>
+      <div style={s.curHead}>
+        <div style={{minWidth:0}}>
+          <div style={s.curChip}><span style={s.curDot} />{config.chip}</div>
+          <h1 style={s.curTitle}>{config.title}</h1>
+          <p style={s.curSub}>{config.sub}</p>
+        </div>
+        {tracks && tracks.length > 0 && (
+          <button className="eg-press" style={s.playAll} onClick={() => play(tracks[0], tracks)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Reproducir todo
+          </button>
+        )}
       </div>
 
-      {tab === 'tracks'  && <TracksTab />}
-      {tab === 'artists' && <ArtistsTab />}
-      {tab === 'genres'  && <GenresTab />}
+      {tracks === null ? <Loading />
+        : tracks.length === 0 ? <Empty text="Aún no hay canciones aquí." />
+        : <div style={s.grid}>{tracks.map(t => <TrackCard key={t.id} track={t} queue={tracks} />)}</div>}
     </div>
   )
 }
@@ -124,6 +196,22 @@ const Empty   = ({ text }) => <p style={{color:'var(--text3)',marginTop:30,textA
 
 const s = {
   tabs: {display:'flex', gap:8, marginBottom:22, flexWrap:'wrap'},
+
+  backLink: { display:'inline-block', fontSize:13, fontWeight:700, color:'var(--accent)', marginBottom:12 },
+  curHead: { display:'flex', alignItems:'flex-end', justifyContent:'space-between', gap:16, flexWrap:'wrap', marginBottom:22 },
+  curChip: {
+    display:'inline-flex', alignItems:'center', gap:6, fontSize:10.5, fontWeight:700,
+    letterSpacing:'.06em', textTransform:'uppercase', color:'var(--text2)',
+    background:'var(--bg3)', border:'1px solid var(--border)', padding:'4px 10px', borderRadius:20,
+  },
+  curDot: { width:6, height:6, borderRadius:'50%', background:'var(--accent)', boxShadow:'0 0 8px rgba(236,28,43,.9)' },
+  curTitle: { fontFamily:'"Archivo Black", var(--font-display)', fontSize:'clamp(24px,5vw,34px)', letterSpacing:'-.02em', margin:'10px 0 0' },
+  curSub: { fontSize:14, color:'var(--text2)', marginTop:6, maxWidth:520, lineHeight:1.4 },
+  playAll: {
+    display:'inline-flex', alignItems:'center', gap:8, background:'var(--accent)', color:'#fff',
+    fontWeight:700, fontSize:14, padding:'11px 20px', borderRadius:999, border:'none', cursor:'pointer',
+    flexShrink:0, boxShadow:'0 10px 24px -8px rgba(236,28,43,.7)',
+  },
   grid: {
     display:'grid',
     gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))',
