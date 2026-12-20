@@ -59,6 +59,13 @@ export default function App() {
               <Route path="/regalias"      element={<Royalties />} />
               <Route path="*"          element={<Navigate to="/" />} />
             </Routes>
+            <a href="https://alfanube.mercadosemu.com/?ref=egmusic" target="_blank" rel="noopener"
+              className="alfa-firma"
+              style={{ display:'flex', width:'fit-content', alignItems:'center', gap:8, margin:'40px auto 24px',
+                       fontSize:12, lineHeight:1, color:'inherit', opacity:.55, textDecoration:'none' }}>
+              Desarrollado por
+              <img src="/alfanube.svg" alt="Alfa Nube" width={94} height={16} style={{ display:'block', height:16, width:'auto' }} />
+            </a>
           </div>
         </div>
         <BottomNav />
